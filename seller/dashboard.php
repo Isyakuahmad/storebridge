@@ -2,9 +2,21 @@
 require_once '../includes/auth.php';
 login_required();
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_engagement_preferences'])) {
+    csrf_check();
+    $enabled = isset($_POST['engagement_email_enabled']) ? 1 : 0;
+    $q = $pdo->prepare('UPDATE users SET engagement_email_enabled = ? WHERE id = ?');
+    $q->execute([$enabled, $_SESSION['user_id']]);
+    go('/seller/dashboard.php?reminders=' . ($enabled ? 'enabled' : 'disabled'));
+}
+
 $s = store();
 $referralCode = ensure_referral_code($_SESSION['user_id']);
 $referralUrl = referral_url($referralCode);
+
+$q = $pdo->prepare('SELECT engagement_email_enabled FROM users WHERE id = ?');
+$q->execute([$_SESSION['user_id']]);
+$engagementEmailEnabled = (bool)$q->fetchColumn();
 
 $q = $pdo->prepare(
     "SELECT pl.name, pl.code, s.ends_at
@@ -75,6 +87,25 @@ $storeUrl = $s ? app_url() . '/public/store.php?slug=' . rawurlencode($s['slug']
         <input class="form-control" value="<?= e($referralUrl) ?>" readonly aria-label="Your referral link">
         <a class="btn btn-success" href="/seller/referrals.php">Manage</a>
     </div>
+</div>
+
+<div class="card card-body mb-4">
+    <h2 class="h5 mb-1">Store reminder emails</h2>
+    <p class="text-muted mb-3">Get up to three helpful emails per week (Monday, Wednesday and Friday) with ideas for keeping your listings updated, sharing your store and inviting another seller. These are marketing reminders, not visitor alerts.</p>
+    <?php if (($_GET['reminders'] ?? '') === 'enabled'): ?>
+        <div class="alert alert-success">Store reminder emails are enabled.</div>
+    <?php elseif (($_GET['reminders'] ?? '') === 'disabled'): ?>
+        <div class="alert alert-info">Store reminder emails are disabled.</div>
+    <?php endif; ?>
+    <form method="post" class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+        <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="engagement_email_enabled" value="1" <?= $engagementEmailEnabled ? 'checked' : '' ?>>
+            <span class="form-check-label">Send me Choosery store reminders by email</span>
+        </label>
+        <button class="btn btn-outline-success" type="submit" name="save_engagement_preferences" value="1">Save preference</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">You can turn these emails off here at any time or use the unsubscribe link in an email.</p>
 </div>
 
 <?php if (!$s): ?>
