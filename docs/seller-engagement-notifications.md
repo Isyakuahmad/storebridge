@@ -12,7 +12,7 @@ A seller must have an active account, a store, at least one product listing, and
 
 ## Deployment steps
 
-1. Apply `database/migrations/008_seller_engagement_emails.sql` to the production database after the code is deployed.
+1. Apply `database/migrations/008_seller_engagement_emails.sql` to the existing production database before merging/deploying the code. This prevents the live seller dashboard from querying a column that has not been created. Fresh installs using `database/init.sql` already include the new schema.
 2. Configure the existing Brevo email integration in `config/email.local.php` with a valid API key, verified sender email, and the canonical app URL.
 3. Copy `config/cron.local.example.php` to `config/cron.local.php` and set a long random `cron_secret`. Keep the real file out of Git.
 4. Configure an external scheduler to send a daily HTTPS GET request to `/cron/seller-engagement.php`, with the HTTP header `Authorization: Bearer YOUR_CRON_SECRET`. The endpoint sends only on Monday, Wednesday and Friday in the Africa/Lagos timezone.
