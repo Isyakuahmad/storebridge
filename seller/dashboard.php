@@ -1,6 +1,6 @@
 <?php
 require_once '../includes/auth.php';
-login_required();
+seller_required();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_engagement_preferences'])) {
     csrf_check();
